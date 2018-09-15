@@ -1,0 +1,15 @@
+$kind: http-request
+description: Registra un activo enviando los parámetros requeridos por el controlador.
+url: "{{base_url}}/inventario/"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+body:
+  type: urlencoded
+  content:
+    registrar: "1"
+    id_tipo_activo: "1"
+    Nombre: Cronómetro Digital Postman
+    Descripcion: Creado mediante prueba de API
+    Fecha_adquisicion: 2026-01-20
+order: 5000

@@ -1,0 +1,5 @@
+$kind: http-request
+description: Carga la página de login para inicializar la cookie de sesión.
+url: "{{base_url}}/auth/login"
+method: GET
+order: 1000

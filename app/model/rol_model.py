@@ -173,22 +173,6 @@ class RolModel(ValidacionesMixin):
             logger.exception('Error de base de datos')
             return {'total_roles': 0, 'total_usuarios': 0, 'total_permisos': 0}
 
-    def _asegurar_schema(self):
-        try:
-            db = self._get_db()
-            with db.cursor() as cur:
-                for tabla in ['permisos', 'roles', 'rol_permiso']:
-                    try:
-                        cur.execute(f"ALTER TABLE {tabla} ADD PRIMARY KEY (id)")
-                    except Exception:
-                        logger.exception('Error de base de datos')
-                    try:
-                        cur.execute(f"ALTER TABLE {tabla} MODIFY id int(11) NOT NULL AUTO_INCREMENT")
-                    except Exception:
-                        logger.exception('Error de base de datos')
-        except Exception:
-            logger.exception('Error de base de datos')
-
     def _asegurar_permisos_roles(self, roles, permiso_model):
         rol_permiso_model = RolPermisoModel()
         for r in roles:
@@ -202,7 +186,6 @@ class RolModel(ValidacionesMixin):
                     rol_permiso_model.registrar({'rol_id': r['id'], 'permiso_id': permiso['id']})
 
     def seed_permisos_iniciales(self):
-        self._asegurar_schema()
         permiso_model = PermisoModel()
         for p in PERMISOS_CATALOGO:
             if not permiso_model.obtener_por_codigo(p['codigo']):

@@ -1,0 +1,11 @@
+$kind: http-request
+description: Devuelve la lista completa de activos en formato JSON.
+url: "{{base_url}}/inventario/"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+body:
+  type: urlencoded
+  content:
+    consultar: "1"
+order: 3000

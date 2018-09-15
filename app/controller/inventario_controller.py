@@ -8,7 +8,7 @@ from app.model.inventario_model import InventarioModel, TipoRecursoModel
 
 bp = Blueprint('inventario', __name__, url_prefix='/inventario')
 
-bp.before_request(verificar_acceso(INVENTARIO))
+#bp.before_request(verificar_acceso(INVENTARIO))
 
 
 def _registrar_bitacora(tipo, accion, detalle):

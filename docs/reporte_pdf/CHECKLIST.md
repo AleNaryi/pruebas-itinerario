@@ -144,9 +144,30 @@
 
 ---
 
+## FASE 2: Estabilización (Refactor Radical)
+- [x] Unificar keys en CAMPOS_DISPONIBLES (6 módulos: premios, tareas, usuarios, mantenimiento, reels, bitacora)
+- [x] Unificar COLUMNAS en 5 generadores
+- [x] KPIs como tipos nativos (no strings)
+- [x] tests pasan: 226
+
+---
+
+## FASE 3: Motor Unificado (Refactor Radical)
+- [x] 3a: Inventario de referencias (`FASE3_INVENTARIO_REFERENCIAS.md`)
+- [x] 3b: Registro central `reportes_definition.py` (11 módulos)
+- [x] 3c: Adaptadores (get_fields, get_columns_*, get_filters, get_kpi_cards, is_numeric, format_cell)
+- [x] 3d: base_report.py migra a adaptadores
+- [x] 3e: controller migra a adaptadores + nuevo endpoint `/definicion/<modulo>`
+- [x] 3f: JS carga definiciones desde backend (`loadDefinition`, `mergeConfig`, `getConfig`)
+- [x] 3g: 140 tests nuevos (`test_reportes_definition.py`)
+- [x] 3h: Todos los tests pasan: 366
+- [x] 3i: Documentación (`FASE3_RESULTADO.md`)
+
+---
+
 ## ESTADO ACTUAL
 
-**Todas las fases completadas (FASE 0-9)**
-**Tests:** 226 passed (101 originales + 89 campos + 36 PDF dinámico)
-**Archivos modificados:** base_report.py, 10 generadores, reportes_controller.py, dashboard.html, GestionReportes.js
-**Archivos creados:** reportes_campos.py, test_reportes_campos.py, test_reportes_pdf_dinamico.py, .opencode/skills/reportes-pdf-dynamic/SKILL.md
+**FASE 0-3 completadas (Refactor Radical)**
+**Tests:** 366 passed (226 originales + 140 registro central)
+**Archivos creados:** reportes_definition.py, test_reportes_definition.py, FASE3_INVENTARIO_REFERENCIAS.md, FASE3_RESULTADO.md, REFACTOR_DIAGNOSTICO.md, AUDITORIA_RADICAL.md
+**Archivos modificados:** base_report.py, reportes_controller.py, GestionReportes.js, 5 generadores, reportes_campos.py, reportes_data.py

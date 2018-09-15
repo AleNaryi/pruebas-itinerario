@@ -1,0 +1,5 @@
+$kind: http-request
+description: Carga la vista de gestión y control de préstamos y asignaciones de activos.
+url: "{{base_url}}/inventario/gestion-asignaciones"
+method: GET
+order: 7000

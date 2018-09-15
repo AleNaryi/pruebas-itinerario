@@ -1,0 +1,11 @@
+$kind: http-request
+description: Obtiene la lista de los tipos de recursos disponibles en formato JSON.
+url: "{{base_url}}/inventario/"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+body:
+  type: urlencoded
+  content:
+    consultar_tipos: "1"
+order: 6000

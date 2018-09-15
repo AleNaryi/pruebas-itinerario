@@ -5,14 +5,14 @@ DATABASE_CONFIG = {
         'host': os.getenv('DB_HOST', 'localhost'),
         'user': os.getenv('DB_USER', 'root'),
         'password': os.getenv('DB_PASSWORD', ''),
-        'database': os.getenv('DB_NAME_ESTADIO', 'estadio_db'),
+        'database': os.getenv('DB_NAME_ESTADIO', 'estadio_db_test'),
         'charset': 'utf8mb4',
     },
     'seguridad': {
         'host': os.getenv('DB_HOST', 'localhost'),
         'user': os.getenv('DB_USER', 'root'),
         'password': os.getenv('DB_PASSWORD', ''),
-        'database': os.getenv('DB_NAME_SEGURIDAD', 'seguridad'),
+        'database': os.getenv('DB_NAME_SEGURIDAD', 'seguridad_test'),
         'charset': 'utf8mb4',
     }
 }

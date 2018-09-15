@@ -1,0 +1,11 @@
+$kind: http-request
+description: Comprueba si un nombre de activo ya existe en la base de datos.
+url: "{{base_url}}/inventario/"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+body:
+  type: urlencoded
+  content:
+    verificar_nombre: Balón Official
+order: 4000

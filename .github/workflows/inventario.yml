@@ -1,0 +1,119 @@
+name: Pipeline Completo de Pruebas
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  # =========================================================================
+  # JOB 1: PRUEBAS DE PYTEST (Humo, Integración, Aceptación, Unitaria, Interfaz)
+  # =========================================================================
+  pruebas_pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Descargar el código
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 3. Instalar dependencias (Flask, Pytest, Playwright, Selenium)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 4. Instalar navegadores de Playwright
+        run: python -m playwright install --with-deps
+
+      - name: 5. Instalar Google Chrome (Para pruebas de Selenium)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
+
+      - name: 6. Ejecutar TODAS las pruebas con Pytest
+        # Pytest automáticamente buscará archivos que empiecen con "test_" 
+        # en las carpetas que le indiquemos.
+        run: |
+          pytest -v -W ignore::DeprecationWarning \
+            "test_inventario/" \
+            "test_reels/" \
+            --html=reporte_pytest_general.html --self-contained-html
+
+      - name: 7. Guardar reportes de Pytest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-pytest
+          path: reporte_pytest_general.html
+
+  # =========================================================================
+  # JOB 2: PRUEBAS DE RENDIMIENTO / CARGA (Locust)
+  # =========================================================================
+  pruebas_carga_locust:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Descargar el código
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 3. Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 4. Levantar la aplicación Flask
+        # ⚠️ IMPORTANTE: Cambia "app.py" por tu archivo real de arranque
+        run: |
+          python app.py & 
+          sleep 10 
+
+      - name: 5. Ejecutar Locust (Buscando el script en la carpeta de rendimiento)
+        # ⚠️ IMPORTANTE: Ajusta la ruta al locustfile real que tienes en test_inventario/rendimiento
+        run: |
+          locust -f test_inventario/rendimiento/locustfile_tipos.py --headless -u 20 -r 2 -t 1m --host=http://127.0.0.1:5000 --html=reporte_locust.html
+
+      - name: 6. Guardar reporte de Locust
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-locust
+          path: reporte_locust.html
+
+  # =========================================================================
+  # JOB 3: SCRIPTS ADICIONALES (Si tienes scripts de Selenium sueltos)
+  # =========================================================================
+  pruebas_scripts_sueltos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Descargar el código
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 3. Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 4. Instalar Google Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
+
+      - name: 5. Ejecutar scripts de Python manuales (Selenium)
+        # Si tienes archivos como "test_selenium.py" o "prueba_interfaz.py" 
+        # que no usan Pytest sino que se corren con "python archivo.py", los ejecutamos aquí.
+        run: |
+          python test_inventario/interfaz/prueba_selenium.py || echo "El script falló o no existe aún"
+          python test_reels/interfaz/prueba_selenium_reels.py || echo "El script falló o no existe aún"

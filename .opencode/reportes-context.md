@@ -22,22 +22,21 @@ El sistema de reportes tiene DOS flujos paralelos:
 
 ## Motor de reportes PDF dinámico (FASE 0-8, completado)
 
-### Flujo
+### Flujo (FASE 3 — Motor Unificado)
 
-1. Usuario selecciona módulo → `cargarCampos(modulo)` fetch desde `/reportes/campos/<modulo>`
-2. Panel de columnas muestra checkboxes con campos disponibles (defaults marcados)
-3. Dropdowns: orientación (vertical/horizontal/auto), agrupar por, ordenar por
-4. POST a `/reportes/generar` incluye `columnas_seleccionadas[]`, `orientacion`, `agrupar_por`, `ordenar_por`
-5. Controller valida contra `CAMPOS_DISPONIBLES` (whitelist server-side)
-6. `BaseReportGenerator.generate()` resuelve columnas → anchos → página → estilo → tabla
+1. **Fuente única:** `reportes_definition.py` contiene `REPORT_DEFINITIONS` con campos, columnas, filtros, KPIs de los 11 módulos
+2. Frontend carga definición desde `/reportes/definicion/<modulo>` → `mergeConfig()` con MODULE_CONFIG (fallback)
+3. Backend usa adaptadores: `get_fields()`, `get_columns_preview()`, `get_filters_keys()`
+4. `BaseReportGenerator` usa adaptadores: `get_fields()`, `get_field_type()`, `is_numeric()`, `format_cell()`
+5. Legacy conservada como fallback: `CAMPOS_DISPONIBLES`, `COLUMNAS`, `COLUMNAS_PREVIEW`, `FILTROS_PERMITIDOS`
 
 ### Métodos en BaseReportGenerator
 
-- `_obtener_columnas(opciones)` — resuelve dinámicas vs default
+- `_obtener_columnas(opciones)` — usa `get_fields()` desde registro central
 - `_calcular_anchos(columnas, orientacion)` — proporcionales que caben en la página
 - `_determinar_pagina(columnas, orientacion)` — letter/landscape auto
 - `_ajustar_estilo_segun_columnas(n)` — reduce fuente 7pt (8-10 cols) o 6pt (11+)
-- `_formatear_celda(item, columna, tipo)` — formatea + trunca por ancho
+- `_formatear_celda(item, columna, tipo)` — usa `format_cell()` desde registro central
 - `_construir_tabla_simple(datos, columnas)` — header + filas
 - `_construir_tabla_agrupada(datos, columnas, campo)` — grupos + subtotales + total general
 - `_post_table_sections(kpis, opciones)` — hook para distribuciones (override en subclases)

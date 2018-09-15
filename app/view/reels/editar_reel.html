@@ -17,7 +17,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-dark">Duración total (min,seg) <span class="text-danger">*</span></label>
-                            <input type="text" name="duracion_total" id="duracionTotal" class="form-control" placeholder="ej: 2,30" value="{{ reel_duracion_texto }}" maxlength="10" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'')" required>
+                            <input type="text" name="duracion_total" id="duracionTotal" class="form-control" placeholder="ej: 2,30" value="{{ reel_duracion_texto }}" maxlength="10" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9,]/g,'')" required>
                             <small class="text-muted">Formato: minutos,segundos (ej: 2,30 → 2m 30s)</small>
                             <div class="invalid-feedback"></div>
                         </div>

@@ -9,7 +9,9 @@ from flask_login import LoginManager, current_user, logout_user
 
 load_dotenv()
 
+# Inicializamos CSRF correctamente para que no falle el token en las plantillas
 csrf = CSRFProtect()
+
 # ponytail: mismo origen por defecto; SOCKET_ALLOWED_ORIGINS="https://a.com,https://b.com" si algún día hay dominios externos
 _origins_env = os.getenv('SOCKET_ALLOWED_ORIGINS', '')
 socketio = SocketIO(cors_allowed_origins=[o.strip() for o in _origins_env.split(',') if o.strip()] or None)
@@ -43,16 +45,13 @@ def create_app():
     app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
     app.config['WTF_CSRF_TIME_LIMIT'] = None
 
+    # Activamos la protección CSRF en la aplicación Flask
     csrf.init_app(app)
     socketio.init_app(app)
     login_manager.init_app(app)
 
     from app.database import Database
     Database.init_app(app)
-
-
-
-
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -123,8 +122,6 @@ def create_app():
                     session.pop('bitacora_sesion_id', None)
                     return redirect(url_for('auth.login'))
 
-                    
-
     @socketio.on('connect')
     def handle_connect():
         # Rechaza sockets anónimos; la identidad SIEMPRE sale de la sesión, nunca del cliente
@@ -191,6 +188,5 @@ def create_app():
     def db_connection_error(error):
         from flask import render_template
         return render_template('error/error.html', codigo=500), 500
-
 
     return app

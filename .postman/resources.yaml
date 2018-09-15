@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: 549525da-560b-45fc-82c2-00dcafa5e764
+
+cloudResources:
+  collections:
+    ../postman/collections/Itinerario - Inventario con -auth-login (Completo): 9891a62d-05d7-4c52-80a4-bcd8b77f446c
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/
