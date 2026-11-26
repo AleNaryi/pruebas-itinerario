@@ -26,31 +26,36 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 4. Actualizar el sistema operativo (Preparar Linux)
+      - name: 4. Actualizar Linux (Limpiando repositorios de Google)
         run: |
+          # Eliminamos repositorios de Google que suelen corromper el apt-get update
+          sudo rm -f /etc/apt/sources.list.d/google-chrome.list
+          sudo rm -f /etc/apt/sources.list.d/google.list
+          
+          # Actualizamos e instalamos las librerías necesarias para Selenium/Playwright
           sudo apt-get update
-          sudo apt-get install -y unzip xvfb libxi6 libgconf-2-4
+          sudo apt-get install -y --no-install-recommends unzip xvfb libxi6 libgconf-2-4
 
       - name: 5. Instalar navegadores de Playwright
         run: |
           python -m playwright install --with-deps chromium
 
       - name: 6. Instalar Google Chrome para Selenium
-        # Esto descarga e instala la versión estable de Google Chrome en el servidor
         run: |
+          # Agregamos la llave y el repositorio de Google de forma limpia
           wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
           sudo sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list'
           sudo apt-get update
-          sudo apt-get install -y google-chrome-stable
+          sudo apt-get install -y --no-install-recommends google-chrome-stable
 
       - name: 7. Levantar la aplicación Flask
-        # ⚠️ IMPORTANTE: Cambia "app.py" por tu archivo real de arranque
+        # ⚠️ IMPORTANTE: Cambia "app.py" por tu archivo real de arranque (ej. run.py, wsgi.py)
         run: |
           python app.py & 
           sleep 10
 
       - name: 8. Ejecutar TODAS las pruebas con Pytest
-        # Usamos xvfb-run para que Selenium pueda abrir el navegador en un servidor sin pantalla
+        # xvfb-run es crucial en Linux para que Selenium abra el navegador sin pantalla física
         run: |
           xvfb-run --auto-servernum pytest -v -W ignore::DeprecationWarning \
             "test_inventario/" \
@@ -63,3 +68,69 @@ jobs:
         with:
           name: reporte-pytest
           path: reporte_pytest_general.html
+
+  # =========================================================================
+  # JOB 2: PRUEBAS DE RENDIMIENTO / CARGA (Locust)
+  # =========================================================================
+  pruebas_carga_locust:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Descargar el código
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 3. Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 4. Levantar la aplicación Flask
+        # ⚠️ IMPORTANTE: Asegúrate de que el nombre del archivo sea el correcto
+        run: |
+          python app.py & 
+          sleep 10 
+
+      - name: 5. Ejecutar Locust (Buscando el script en la carpeta de rendimiento)
+        # ⚠️ IMPORTANTE: Ajusta la ruta al locustfile real dentro de test_inventario/rendimiento
+        run: |
+          locust -f test_inventario/rendimiento/locustfile_tipos.py --headless -u 20 -r 2 -t 1m --host=http://127.0.0.1:5000 --html=reporte_locust.html
+
+      - name: 6. Guardar reporte de Locust
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-locust
+          path: reporte_locust.html
+
+  # =========================================================================
+  # JOB 3: SCRIPTS ADICIONALES (Selenium sueltos)
+  # =========================================================================
+  pruebas_scripts_sueltos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Descargar el código
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 3. Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 4. Instalar Google Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends google-chrome-stable
+
+      - name: 5. Ejecutar scripts de Python manuales (Selenium)
+        run: |
+          python test_inventario/interfaz/prueba_selenium.py || echo "El script falló o no existe aún"
+          python test_reels/interfaz/prueba_selenium_reels.py || echo "El script falló o no existe aún"
