@@ -1,136 +1,149 @@
-name: Pipeline Completo de Pruebas
+name: Pruebas de Inventario
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
-  # =========================================================================
-  # JOB 1: PRUEBAS DE PYTEST (Playwright y Selenium)
-  # =========================================================================
-  pruebas_pytest:
+  pruebas_inventario:
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME_ESTADIO: estadio_db_test
+      DB_NAME_SEGURIDAD: seguridad_test
+      SECRET_KEY: clave-segura-de-pruebas
+      E2E_EMAIL: admin@admin.com
+      E2E_PASSWORD: Clave1234
+      LOCUST_USER: admin@admin.com
+      LOCUST_PASS: Clave1234
+
     steps:
-      - name: 1. Descargar el código
+      - name: Descargar el código
         uses: actions/checkout@v4
 
-      - name: 2. Configurar Python
+      - name: Configurar Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
-      - name: 3. Instalar dependencias de Python
+      - name: Instalar dependencias
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install pytest pytest-html pytest-playwright selenium webdriver-manager locust
 
-      - name: 4. Actualizar Linux (Limpiando repositorios de Google)
+      - name: Instalar Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Instalar Microsoft Edge
         run: |
-          # Eliminamos repositorios de Google que suelen corromper el apt-get update
-          sudo rm -f /etc/apt/sources.list.d/google-chrome.list
-          sudo rm -f /etc/apt/sources.list.d/google.list
-          
-          # Actualizamos e instalamos las librerías necesarias para Selenium/Playwright
+          wget -q https://packages.microsoft.com/keys/microsoft.asc -O- | sudo tee /etc/apt/trusted.gpg.d/microsoft.asc >/dev/null
+          echo 'deb [arch=amd64] https://packages.microsoft.com/repos/edge stable main' | sudo tee /etc/apt/sources.list.d/microsoft-edge.list
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends unzip xvfb libxi6 libgconf-2-4
+          sudo apt-get install -y microsoft-edge-stable
 
-      - name: 5. Instalar navegadores de Playwright
+      - name: Ejecutar pruebas pytest internas y aceptación
         run: |
-          python -m playwright install --with-deps chromium
+          pytest -v -W ignore::DeprecationWarning \
+            tests/test_inventario/unitarias \
+            tests/test_inventario/backen \
+            tests/test_inventario/integracion \
+            tests/test_inventario/aceptacion \
+            --html=reporte_inventario_pytest.html --self-contained-html
 
-      - name: 6. Instalar Google Chrome para Selenium
+      - name: Preparar usuario y levantar Flask
         run: |
-          # Agregamos la llave y el repositorio de Google de forma limpia
-          wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
-          sudo sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list'
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends google-chrome-stable
+          python - <<'PY'
+          import pymysql
+          from werkzeug.security import generate_password_hash
 
-      - name: 7. Levantar la aplicación Flask
-        # ⚠️ IMPORTANTE: Cambia "app.py" por tu archivo real de arranque (ej. run.py, wsgi.py)
+          conn = pymysql.connect(
+              host="127.0.0.1",
+              user="root",
+              password="root",
+              database="seguridad_test",
+              charset="utf8mb4",
+          )
+          try:
+              with conn.cursor() as cur:
+                  cur.execute(
+                      "UPDATE usuarios SET password_hash=%s WHERE email=%s",
+                      (generate_password_hash("Clave1234"), "admin@admin.com"),
+                  )
+              conn.commit()
+          finally:
+              conn.close()
+          PY
+          python -m run > flask.log 2>&1 &
+          echo $! > flask.pid
+
+      - name: Esperar a Flask
         run: |
-          python app.py & 
-          sleep 10
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:5001/auth/login >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat flask.log
+          exit 1
 
-      - name: 8. Ejecutar TODAS las pruebas con Pytest
-        # xvfb-run es crucial en Linux para que Selenium abra el navegador sin pantalla física
+      - name: Ejecutar pruebas humo Playwright
         run: |
-          xvfb-run --auto-servernum pytest -v -W ignore::DeprecationWarning \
-            "test_inventario/" \
-            "test_reels/" \
-            --html=reporte_pytest_general.html --self-contained-html
+          pytest -v -W ignore::DeprecationWarning \
+            tests/test_inventario/humo \
+            --html=reporte_inventario_humo.html --self-contained-html
 
-      - name: 9. Guardar reportes de Pytest
+      - name: Ejecutar pruebas Selenium
+        run: |
+          xvfb-run -a pytest -v -W ignore::DeprecationWarning \
+            tests/test_inventario/interfaz \
+            --html=reporte_inventario_selenium.html --self-contained-html
+
+      - name: Ejecutar pruebas de carga Locust
+        if: always()
+        run: |
+          locust -f tests/test_inventario/rendimiento/tests_inventario_rend.py \
+            --headless -u 20 -r 2 -t 30s \
+            --host=http://127.0.0.1:5001 \
+            --html=reporte_inventario_locust.html
+          locust -f tests/test_inventario/rendimiento/test_tipo_recurso_rend.py \
+            --headless -u 20 -r 2 -t 30s \
+            --host=http://127.0.0.1:5001 \
+            --html=reporte_tipos_locust.html
+
+      - name: Detener Flask
+        if: always()
+        run: |
+          if [ -f flask.pid ]; then kill "$(cat flask.pid)" 2>/dev/null || true; fi
+
+      - name: Guardar reportes y logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reporte-pytest
-          path: reporte_pytest_general.html
-
-  # =========================================================================
-  # JOB 2: PRUEBAS DE RENDIMIENTO / CARGA (Locust)
-  # =========================================================================
-  pruebas_carga_locust:
-    runs-on: ubuntu-latest
-    steps:
-      - name: 1. Descargar el código
-        uses: actions/checkout@v4
-
-      - name: 2. Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: 3. Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: 4. Levantar la aplicación Flask
-        # ⚠️ IMPORTANTE: Asegúrate de que el nombre del archivo sea el correcto
-        run: |
-          python app.py & 
-          sleep 10 
-
-      - name: 5. Ejecutar Locust (Buscando el script en la carpeta de rendimiento)
-        # ⚠️ IMPORTANTE: Ajusta la ruta al locustfile real dentro de test_inventario/rendimiento
-        run: |
-          locust -f test_inventario/rendimiento/locustfile_tipos.py --headless -u 20 -r 2 -t 1m --host=http://127.0.0.1:5000 --html=reporte_locust.html
-
-      - name: 6. Guardar reporte de Locust
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: reporte-locust
-          path: reporte_locust.html
-
-  # =========================================================================
-  # JOB 3: SCRIPTS ADICIONALES (Selenium sueltos)
-  # =========================================================================
-  pruebas_scripts_sueltos:
-    runs-on: ubuntu-latest
-    steps:
-      - name: 1. Descargar el código
-        uses: actions/checkout@v4
-
-      - name: 2. Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: 3. Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: 4. Instalar Google Chrome
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends google-chrome-stable
-
-      - name: 5. Ejecutar scripts de Python manuales (Selenium)
-        run: |
-          python test_inventario/interfaz/prueba_selenium.py || echo "El script falló o no existe aún"
-          python test_reels/interfaz/prueba_selenium_reels.py || echo "El script falló o no existe aún"
+          name: reportes-inventario
+          path: |
+            reporte_inventario_pytest.html
+            reporte_inventario_humo.html
+            reporte_inventario_selenium.html
+            reporte_inventario_locust.html
+            reporte_tipos_locust.html
+            flask.log

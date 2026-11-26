@@ -53,7 +53,7 @@ class InventarioUser(HttpUser):
         resp_post = self.client.post(
             "/auth/login",
             data={
-                "usuario": usuario,
+                "email": usuario,
                 "password": password,
                 "csrf_token": token,
             },

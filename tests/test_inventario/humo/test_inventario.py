@@ -13,11 +13,6 @@ def iniciar_sesion_si_es_necesario(page: Page):
 
         page.fill("input[name='email']", email)
         page.fill("input[name='password']", password)
-        print("Completa el CAPTCHA en el navegador para continuar.")
-        page.wait_for_function(
-            "() => document.querySelector('#captcha_text')?.value.trim().length === 4",
-            timeout=120_000,
-        )
         page.click("button[type='submit'], input[type='submit']")
         page.wait_for_load_state("networkidle")
         if "/auth/login" in page.url:
