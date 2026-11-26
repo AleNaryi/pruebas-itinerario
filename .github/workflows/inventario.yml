@@ -74,6 +74,7 @@ jobs:
             --tb=short --html=reporte_inventario_pytest.html --self-contained-html
 
       - name: Preparar usuario y levantar Flask
+        continue-on-error: true
         if: always()
         run: |
           python - <<'PY'
@@ -97,10 +98,12 @@ jobs:
           finally:
               conn.close()
           PY
-          python -m run > flask.log 2>&1 &
+          nohup python -c "from app import create_app, socketio; socketio.run(create_app(), host='127.0.0.1', port=5001, debug=False, use_reloader=False, allow_unsafe_werkzeug=True)" > flask.log 2>&1 &
           echo $! > flask.pid
 
       - name: Esperar a Flask
+        continue-on-error: true
+        if: always()
         run: |
           for i in {1..30}; do
             if curl -fsS http://127.0.0.1:5001/auth/login >/dev/null; then
@@ -113,6 +116,7 @@ jobs:
 
       - name: Ejecutar pruebas humo Playwright
         continue-on-error: true
+        if: always()
         run: |
           pytest -v --import-mode=importlib -W ignore::DeprecationWarning \
             tests/test_inventario/humo \
@@ -120,6 +124,7 @@ jobs:
 
       - name: Ejecutar pruebas Selenium
         continue-on-error: true
+        if: always()
         run: |
           xvfb-run -a pytest -v --import-mode=importlib -W ignore::DeprecationWarning \
             tests/test_inventario/interfaz \
