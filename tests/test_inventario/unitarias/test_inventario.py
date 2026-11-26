@@ -126,7 +126,7 @@ def test_devolver_recurso_exitoso(mock_inventario_model_cls, client, superadmin)
     mock_instance.devolver_recurso.assert_called_once_with(10)
     mock_instance.cambiar_estado.assert_called_once_with(1, 1)
     assert 'Devolución procesada correctamente'.encode('utf-8') in response.data
-TEST
+
 @patch('app.controller.inventario_controller.InventarioModel')
 def test_crear_recurso_tradicional(mock_inventario_model_cls, client, superadmin):
     """Prueba unitaria: Creación de un recurso mediante la ruta tradicional /inventario/crear."""

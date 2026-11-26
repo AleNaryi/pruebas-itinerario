@@ -62,7 +62,7 @@ jobs:
 
       - name: Ejecutar pruebas pytest internas y aceptación
         run: |
-          pytest -v -W ignore::DeprecationWarning \
+          pytest -v --import-mode=importlib -W ignore::DeprecationWarning \
             tests/test_inventario/unitarias \
             tests/test_inventario/backen \
             tests/test_inventario/integracion \
@@ -108,13 +108,13 @@ jobs:
 
       - name: Ejecutar pruebas humo Playwright
         run: |
-          pytest -v -W ignore::DeprecationWarning \
+          pytest -v --import-mode=importlib -W ignore::DeprecationWarning \
             tests/test_inventario/humo \
             --html=reporte_inventario_humo.html --self-contained-html
 
       - name: Ejecutar pruebas Selenium
         run: |
-          xvfb-run -a pytest -v -W ignore::DeprecationWarning \
+          xvfb-run -a pytest -v --import-mode=importlib -W ignore::DeprecationWarning \
             tests/test_inventario/interfaz \
             --html=reporte_inventario_selenium.html --self-contained-html
 
