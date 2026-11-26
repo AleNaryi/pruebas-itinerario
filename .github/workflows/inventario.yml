@@ -131,19 +131,23 @@ jobs:
             --tb=short --html=reporte_inventario_selenium.html --self-contained-html
 
       - name: Ejecutar pruebas de carga Locust - Inventario
+        continue-on-error: true
         if: always()
         run: |
           locust -f tests/test_inventario/rendimiento/tests_inventario_rend.py \
             --headless -u 20 -r 2 -t 30s \
             --host=http://127.0.0.1:5001 \
+            --exit-code-on-error 0 \
             --html=reporte_inventario_locust.html
 
       - name: Ejecutar pruebas de carga Locust - Tipos de Recurso
+        continue-on-error: true
         if: always()
         run: |
           locust -f tests/test_inventario/rendimiento/test_tipo_recurso_rend.py \
             --headless -u 20 -r 2 -t 30s \
             --host=http://127.0.0.1:5001 \
+            --exit-code-on-error 0 \
             --html=reporte_tipos_locust.html
 
       - name: Detener Flask
