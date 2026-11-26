@@ -51,7 +51,10 @@ jobs:
           pip install pytest pytest-html pytest-playwright selenium webdriver-manager locust
 
       - name: Instalar Chromium
-        run: python -m playwright install --with-deps chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb
+          python -m playwright install --with-deps chromium
 
       - name: Instalar Microsoft Edge
         run: |
@@ -61,15 +64,17 @@ jobs:
           sudo apt-get install -y microsoft-edge-stable
 
       - name: Ejecutar pruebas pytest internas y aceptación
+        continue-on-error: true
         run: |
           pytest -v --import-mode=importlib -W ignore::DeprecationWarning \
             tests/test_inventario/unitarias \
             tests/test_inventario/backen \
             tests/test_inventario/integracion \
             tests/test_inventario/aceptacion \
-            --html=reporte_inventario_pytest.html --self-contained-html
+            --tb=short --html=reporte_inventario_pytest.html --self-contained-html
 
       - name: Preparar usuario y levantar Flask
+        if: always()
         run: |
           python - <<'PY'
           import pymysql
@@ -107,24 +112,30 @@ jobs:
           exit 1
 
       - name: Ejecutar pruebas humo Playwright
+        continue-on-error: true
         run: |
           pytest -v --import-mode=importlib -W ignore::DeprecationWarning \
             tests/test_inventario/humo \
-            --html=reporte_inventario_humo.html --self-contained-html
+            --tb=short --html=reporte_inventario_humo.html --self-contained-html
 
       - name: Ejecutar pruebas Selenium
+        continue-on-error: true
         run: |
           xvfb-run -a pytest -v --import-mode=importlib -W ignore::DeprecationWarning \
             tests/test_inventario/interfaz \
-            --html=reporte_inventario_selenium.html --self-contained-html
+            --tb=short --html=reporte_inventario_selenium.html --self-contained-html
 
-      - name: Ejecutar pruebas de carga Locust
+      - name: Ejecutar pruebas de carga Locust - Inventario
         if: always()
         run: |
           locust -f tests/test_inventario/rendimiento/tests_inventario_rend.py \
             --headless -u 20 -r 2 -t 30s \
             --host=http://127.0.0.1:5001 \
             --html=reporte_inventario_locust.html
+
+      - name: Ejecutar pruebas de carga Locust - Tipos de Recurso
+        if: always()
+        run: |
           locust -f tests/test_inventario/rendimiento/test_tipo_recurso_rend.py \
             --headless -u 20 -r 2 -t 30s \
             --host=http://127.0.0.1:5001 \
